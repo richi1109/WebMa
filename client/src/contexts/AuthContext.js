@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import axios from 'axios';
+import apiService from '../services/api';
 
 const AuthContext = createContext();
 
@@ -16,12 +16,11 @@ export const AuthProvider = ({ children }) => {
   const [loading, setLoading] = useState(true);
   const [token, setToken] = useState(localStorage.getItem('token'));
 
-  // Configurar axios con token por defecto
+  // Configurar token para el servicio API
   useEffect(() => {
     if (token) {
-      axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-    } else {
-      delete axios.defaults.headers.common['Authorization'];
+      // El token se maneja internamente en el servicio API
+      console.log('Token configurado:', token);
     }
   }, [token]);
 
@@ -30,8 +29,8 @@ export const AuthProvider = ({ children }) => {
     const verifyToken = async () => {
       if (token) {
         try {
-          const response = await axios.get('/api/auth/verify');
-          setUser(response.data.user);
+          const response = await apiService.verifyToken(token);
+          setUser(response.user);
         } catch (error) {
           console.error('Token inválido:', error);
           logout();
@@ -45,8 +44,8 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (email, password) => {
     try {
-      const response = await axios.post('/api/auth/login', { email, password });
-      const { token: newToken, user: userData } = response.data;
+      const response = await apiService.login(email, password);
+      const { token: newToken, user: userData } = response;
       
       setToken(newToken);
       setUser(userData);
@@ -56,7 +55,7 @@ export const AuthProvider = ({ children }) => {
     } catch (error) {
       return { 
         success: false, 
-        error: error.response?.data?.error || 'Error al iniciar sesión' 
+        error: error.message || 'Error al iniciar sesión' 
       };
     }
   };
@@ -65,7 +64,8 @@ export const AuthProvider = ({ children }) => {
     setToken(null);
     setUser(null);
     localStorage.removeItem('token');
-    delete axios.defaults.headers.common['Authorization'];
+    // Limpiar usuario actual del localStorage
+    localStorage.removeItem('webma_current_user');
   };
 
   const updateUser = (userData) => {
